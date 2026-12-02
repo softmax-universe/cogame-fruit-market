@@ -559,3 +559,28 @@ suite "prompts":
     check obs["view"]["map"].len == 2 * ViewRadius + 1
     for row in obs["view"]["map"]:
       check row.getStr().len == 2 * ViewRadius + 1
+
+  test "open-market (rivers=0) omits river claims while concentric-rivers (rivers=2) stays unchanged":
+    var openCfg = defaultGameConfig()
+    openCfg.rivers = 0
+    openCfg.moveStaminaWater = 0
+    let openGame = initSim(openCfg)
+    let openSys = openGame.systemPrompt(0, PromptSelection())
+    let openObs = openGame.observationJson(0)
+    check openObs["board"]["variant"].getStr() == "open-market"
+    check "NO rivers" in openSys
+    check "no river cells on this board" in openSys
+    check "OUTER RIVER" notin openSys
+    check "ONE river" notin openSys
+    check "no rivers" in openObs["rules"]["geography"].getStr()
+    check "one river" notin openObs["rules"]["geography"].getStr()
+    check "no rivers" in openObs["rules"]["water"].getStr()
+
+    let concGame = bench()
+    let concSys = concGame.systemPrompt(0, PromptSelection())
+    let concObs = concGame.observationJson(0)
+    check concObs["board"]["variant"].getStr() == "concentric-rivers"
+    check "OUTER RIVER" in concSys
+    check "ONE river" in concSys
+    check "one river from each" in concObs["rules"]["geography"].getStr()
+    check "entering a river cell costs 10 stamina and 4 ticks" in concObs["rules"]["water"].getStr()
