@@ -490,7 +490,16 @@ proc runCoopExport(args: seq[string]) =
     }.toTable
     runs = newJArray()
 
+  var
+    splitSeedCounter = {
+      "train": 0,
+      "development": 0,
+      "heldout": 0,
+    }.toTable
   for partnerPolicy in partnerPolicies:
+    splitSeedCounter["train"] = 0
+    splitSeedCounter["development"] = 0
+    splitSeedCounter["heldout"] = 0
     for seedIdx, seed in seeds:
       var probeConfig = defaultGameConfig()
       let probeRuntime = copy(variantConfig)
@@ -500,6 +509,15 @@ proc runCoopExport(args: seq[string]) =
       probeRuntime["seed"] = %seed
       probeConfig.update($probeRuntime)
       let probeGame = initSim(probeConfig)
+      let probeFamilyKey = appleSeatsKey(probeGame)
+      doAssert roster.hasKey(probeFamilyKey),
+        "seed " & $seed & " family " & probeFamilyKey & " missing from roster"
+      let probeSplit = roster[probeFamilyKey].split
+      let perSplitIdx = splitSeedCounter[probeSplit]
+      inc splitSeedCounter[probeSplit]
+
+      let focalRank = perSplitIdx mod 4
+      let partnerRank = ((perSplitIdx div 4) + (perSplitIdx mod 4)) mod 4
 
       var seatRuns: seq[seq[int]]
       if focalSeatMode == "rotate_seed":
@@ -509,8 +527,8 @@ proc runCoopExport(args: seq[string]) =
         for slot in 0 ..< Seats:
           if probeGame.cogs[slot].farm == fApple: appleSeats.add(slot)
           else: bananaSeats.add(slot)
-        seatRuns.add(@[appleSeats[seedIdx mod appleSeats.len]])
-        seatRuns.add(@[bananaSeats[seedIdx mod bananaSeats.len]])
+        seatRuns.add(@[appleSeats[focalRank mod appleSeats.len]])
+        seatRuns.add(@[bananaSeats[focalRank mod bananaSeats.len]])
       else:
         seatRuns.add(fixedFocalSeats)
 
@@ -559,7 +577,7 @@ proc runCoopExport(args: seq[string]) =
             if (not isFocal[s]) and game.cogs[s].farm != focalFarm:
               oppSeats.add(s)
           doAssert oppSeats.len > 0, "no opposite-farm partner seat available"
-          willingPartnerSeat = oppSeats[seedIdx mod oppSeats.len]
+          willingPartnerSeat = oppSeats[partnerRank mod oppSeats.len]
 
         let focalSeatsStr = focalSeats.mapIt($it).join("-")
         let episodeId =
@@ -638,6 +656,8 @@ proc runCoopExport(args: seq[string]) =
                 "empty_say": emptySay,
                 "partner_policy": $partnerPolicy,
                 "willing_partner_seat": willingPartnerSeat,
+                "focal_rank": focalRank,
+                "partner_rank": (if willingPartnerSeat >= 0: partnerRank else: -1),
                 "focal_seats": focalSeats,
                 "family": {
                   "apple_seats_zero_indexed": familyKey,
@@ -757,6 +777,8 @@ proc runCoopExport(args: seq[string]) =
           "visible_quote_rounds": visibleQuoteRounds,
           "noncanonical_offer_turns": noncanonicalOfferTurns,
           "willing_partner_seat": willingPartnerSeat,
+          "focal_rank": focalRank,
+          "partner_rank": (if willingPartnerSeat >= 0: partnerRank else: -1),
           "rounds": outcome["rounds"],
           "scores": outcome["scores"],
           "focal_mean_score": focalMeanScore,
