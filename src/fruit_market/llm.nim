@@ -330,16 +330,26 @@ proc observationJson*(sim: Sim, slot: int): JsonNode =
       "trade": "an offer clears only against its EXACT mirror (their give " &
         "== your want, same numbers) within " & $sim.config.tradeRadius &
         " cells, once per round per cog",
-      "water": "entering a river cell costs " & $sim.config.moveStaminaWater &
-        " stamina and " & $sim.config.waterMoveCooldown & " ticks",
+      "water":
+        if sim.config.rivers >= 2:
+          "entering a river cell costs " & $sim.config.moveStaminaWater &
+            " stamina and " & $sim.config.waterMoveCooldown & " ticks"
+        else:
+          "no rivers on this board (all interior cells are land)",
       "hunger": "-1 every " & $sim.config.hungerDrainPeriod & " ticks; at 0 " &
         "you lose " & $sim.config.starveDrain & " stamina per tick and " &
         "cannot move or harvest at 0 stamina",
       "eat": "one fruit per " & $sim.config.eatCooldown & " ticks; the fruit " &
         "you crave gives +" & $sim.config.craveNutrition & " hunger, your " &
         "own +" & $sim.config.ownNutrition,
-      "geography": "your grove is the outer ring, bananas grow on the inner " &
-        "island, the market ring with the four stalls is one river from each",
+      "geography":
+        if sim.config.rivers >= 2:
+          "your grove is the outer ring, bananas grow on the inner " &
+            "island, the market ring with the four stalls is one river from each"
+        else:
+          "apples grow in the outer ring, bananas grow in the centre, and " &
+            "the market ring with the four stalls lies between them on open " &
+            "land with no rivers",
       "caps": {
         "inventory": sim.config.invCap,
         "offerN": [OfferMin, sim.config.offerMax],
@@ -357,7 +367,8 @@ proc systemPrompt*(sim: Sim, slot: int, selection: PromptSelection): string =
     mine = $cog.farm
     craved = $cog.craved()
   result.add(selection.introduction(me, mine) & "\n\n")
-  result.add("""THE BOARD (fixed, identical every episode): a 32 x 18 walled
+  if sim.config.rivers >= 2:
+    result.add("""THE BOARD (fixed, identical every episode): a 32 x 18 walled
 grid of four concentric belts. The OUTER RING is the apple grove (24 apple
 trees). Inside it runs the OUTER RIVER, one cell wide. Inside that is the
 MARKET RING, which grows nothing and holds four named stalls: NORTH, EAST,
@@ -366,8 +377,22 @@ the banana grove (24 banana trees). Each grove is ONE river from the market
 ring and TWO rivers from the other grove.
 
 """)
+  else:
+    result.add("""THE BOARD (fixed, identical every episode): a 32 x 18 walled
+grid of concentric land belts with NO rivers. The OUTER RING is the apple grove
+(24 apple trees). Inside that is the MARKET RING, which grows nothing and holds
+four named stalls: NORTH, EAST, SOUTH and WEST. At the centre is the banana
+grove (24 banana trees). All paths between the groves and the market ring are
+open land with no water crossings.
+
+""")
   result.add("You grow " & mine & "s. You score five times as much for eating " &
     craved & "s. The only cheap way to get them is a TRADE.\n\n")
+  let waterClause =
+    if sim.config.rivers >= 2:
+      "; entering a river cell costs " & $sim.config.moveStaminaWater & " stamina"
+    else:
+      "; there are no river cells on this board"
   result.add("CONSTANTS: inventory cap " & $sim.config.invCap &
     " per fruit; harvest " & $sim.config.yieldOwn & " of your own fruit every " &
     $sim.config.harvestCooldownOwn & " ticks, or " & $sim.config.yieldOther &
@@ -379,8 +404,7 @@ ring and TWO rivers from the other grove.
     " hunger and scores " & $sim.config.craveScore & ", eating your own " &
     "restores " & $sim.config.ownNutrition & " and scores " &
     $sim.config.ownScore & "; you eat at most one fruit per " &
-    $sim.config.eatCooldown & " ticks; entering a river cell costs " &
-    $sim.config.moveStaminaWater & " stamina; at hunger 0 you lose " &
+    $sim.config.eatCooldown & " ticks" & waterClause & "; at hunger 0 you lose " &
     $sim.config.starveDrain & " stamina per tick and at 0 stamina you cannot " &
     "move or harvest at all.\n\n")
   result.add("""THE STANDING ORDER: you choose a job for the next """ &
