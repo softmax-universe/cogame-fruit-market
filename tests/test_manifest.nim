@@ -72,7 +72,7 @@ suite "the manifest template":
     check game["runnable"]["run"][0].getStr() == "/bin/fruit-market"
     check game["runnable"]["env"]["COWORLD_LLM_ENABLED"].getStr() == "true"
     check game["runnable"]["env"]["COWORLD_LLM_MODEL"].getStr() ==
-      "anthropic/claude-haiku-4.5"
+      "anthropic/claude-haiku-5.5"
 
   test "docs are text objects with a readme and non-empty pages":
     check game["docs"]["readme"]["type"].getStr() == "text"
@@ -97,7 +97,7 @@ suite "the manifest template":
     check manifest["player"][0]["id"].getStr() == "fruit-market-player"
     check manifest["player"][0]["env"]["COWORLD_LLM_ENABLED"].getStr() == "true"
     check manifest["player"][0]["env"]["COWORLD_LLM_MODEL"].getStr() ==
-      "anthropic/claude-haiku-4.5"
+      "anthropic/claude-haiku-5.5"
     check not manifest["player"][0]["env"].hasKey("PLAYER_SCRIPTED")
     var declared = initHashSet[string]()
     for player in manifest["player"]:
