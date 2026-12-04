@@ -656,6 +656,19 @@ proc requestFor(client: LlmClient, system, user: string, slot: int):
     result.url = client.bedrockUrl()
   elif client.transport == ltSidecar:
     body["model"] = %client.model
+    if client.model == "anthropic/claude-haiku-5.5":
+      body["thinking"] = %*{"type": "disabled"}
+      let fruit = %*{"type": "string", "enum": ["apple", "banana"]}
+      let lot = %*{"type": "object", "additionalProperties": false, "required": ["fruit", "n"],
+        "properties": {"fruit": fruit, "n": {"type": "integer", "minimum": OfferMin}}}
+      let offer = %*{"type": ["object", "null"], "additionalProperties": false, "required": ["give", "want"],
+        "properties": {"give": lot, "want": lot}}
+      body["output_config"] = %*{"format": {"type": "json_schema", "schema": {
+        "type": "object", "additionalProperties": false, "required": ["job"],
+        "properties": {"job": {"type": "string", "enum": ["harvest", "market", "trek", "rest"]},
+          "fruit": fruit, "stall": {"type": "string", "enum": ["north", "east", "south", "west"]},
+          "eat": {"type": "string", "enum": ["crave", "any", "none"]}, "offer": offer,
+          "say": {"type": "string"}, "notes": {"type": "string"}}}}}
     headers["anthropic-version"] = AnthropicVersion
     result.url = client.sidecarEndpoint & "/v1/messages"
   else:
