@@ -536,6 +536,23 @@ suite "prompts":
     check "SIMULTANEOUSLY" in system
     check "NOBODY CAN HEAR ANYTHING YOU SAY" in system
 
+  test "short-order-v1 changes only the native format instruction and capture metadata":
+    let game = bench()
+    let original = promptSelection(%*{"promptVariant": "heldout-briefing"})
+    let short = promptSelection(%*{"promptVariant": "heldout-briefing", "orderProfile": "short-order-v1"})
+    let before = game.systemPrompt(0, original)
+    let after = game.systemPrompt(0, short)
+    let user = game.userPrompt(0, "compare visible offers")
+    check before.rsplit("\n\n", maxsplit = 1)[0] == after.rsplit("\n\n", maxsplit = 1)[0]
+    check "short reminder" in after
+    check "short reminder" notin before
+    check not original.selectionMetadata.hasKey("orderProfile")
+    check short.selectionMetadata["orderProfile"].getStr == "short-order-v1"
+    check original.promptMetadata(before, user)["user_sha256"] == short.promptMetadata(after, user)["user_sha256"]
+    check original.promptMetadata(before, user)["system_sha256"] != short.promptMetadata(after, user)["system_sha256"]
+    expect ValueError:
+      discard promptSelection(%*{"orderProfile": "unknown"})
+
   test "the user prompt precomputes the legal choice set for this variant":
     let game = bench()
     let user = game.userPrompt(0, "be a market maker")

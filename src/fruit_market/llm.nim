@@ -20,7 +20,7 @@ import
   bitworld/runtime,
   curly,
   ./sim_types, ./sim_config, ./board, ./sim_state, ./sim, ./scripted, ./prompts,
-  ./training_capture
+  ./training_capture, ./order_format
 
 const
   AnthropicUrl = "https://api.anthropic.com/v1/messages"
@@ -498,9 +498,7 @@ handed back to you next round.
       "Meeting protocol: four named stalls. `say`: spectators only. `notes`: private, returned next " &
       "round.\n\n")
   of pvMixed: raise newException(ValueError, "mixed selection must resolve to a training wording")
-  result.add("""OUTPUT FORMAT: reply with ONLY one JSON object, nothing else — no
-analysis, no explanation, no markdown fences, no text before or after the
-object. Your reply must begin with the character { and end with }.""")
+  result.add(if selection.orderProfile == opShortV1: ShortOrderFormatV1 else: OriginalOrderFormat)
 
 proc operatorBlock(prompt: string): string =
   if prompt.len == 0:
