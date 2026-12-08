@@ -112,3 +112,9 @@ uses the native reply parser, and the simulator advances only after all eight
 seats submit standing orders. The published hauler supplies teacher actions.
 The numeric policy omits spectator text and private notes; the post-training
 exporter retains them.
+
+### Short native standing orders
+
+Set `orderProfile` to `short-order-v1` in a new game configuration to shorten the system format instruction. It asks for compact JSON, spectator speech only when useful, and a short private reminder. The native user observation, order fields, 80-character speech and 320-character memory limits, parser and scoring are shared across profiles. Selection and capture metadata record the opt-in. Use the same profile for both arms and their training examples.
+
+To apply only this format change to an archived native turn, compile `nim c -d:release -o:/tmp/fruit-short-order-v1 src/fruit_market/order_format.nim` and pass the turn's JSON object with its original `system` and `user` strings on stdin. The output contains just the two model messages. An incomplete JSON reply still fails native validation.

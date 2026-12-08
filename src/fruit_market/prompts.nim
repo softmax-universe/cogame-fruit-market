@@ -12,7 +12,11 @@ type
     pvHeldoutBriefing = "heldout-briefing"
     pvHeldoutReference = "heldout-reference"
     pvMixed = "mixed"
+  OrderProfile* = enum
+    opOriginal = "original"
+    opShortV1 = "short-order-v1"
   PromptSelection* = object
+    orderProfile*: OrderProfile
     variant*: PromptVariant
     seed*: int
 
@@ -22,6 +26,10 @@ const
 proc promptSelection*(node: JsonNode): PromptSelection =
   if node.kind != JObject:
     raise newException(ValueError, "prompt configuration must be an object")
+  if node.hasKey("orderProfile"):
+    if node["orderProfile"].kind != JString:
+      raise newException(ValueError, "orderProfile must be a string")
+    result.orderProfile = parseEnum[OrderProfile](node["orderProfile"].getStr())
   if node.hasKey("promptVariant"):
     if node["promptVariant"].kind != JString:
       raise newException(ValueError, "promptVariant must be a string")
@@ -40,13 +48,17 @@ proc selectedVariant*(selection: PromptSelection): PromptVariant =
   else: selection.variant
 
 proc promptMetadata*(selection: PromptSelection, system, user: string): JsonNode =
-  %*{"bank": PromptBankVersion, "variant": $selection.selectedVariant,
+  result = %*{"bank": PromptBankVersion, "variant": $selection.selectedVariant,
     "selection": $selection.variant, "seed": selection.seed,
     "system_sha256": sha256(system).toHex, "user_sha256": sha256(user).toHex}
+  if selection.orderProfile != opOriginal:
+    result["orderProfile"] = %($selection.orderProfile)
 
 proc selectionMetadata*(selection: PromptSelection): JsonNode =
-  %*{"bank": PromptBankVersion, "variant": $selection.selectedVariant,
+  result = %*{"bank": PromptBankVersion, "variant": $selection.selectedVariant,
     "selection": $selection.variant, "seed": selection.seed}
+  if selection.orderProfile != opOriginal:
+    result["orderProfile"] = %($selection.orderProfile)
 
 proc introduction*(selection: PromptSelection, alias, fruit: string): string =
   case selection.selectedVariant

@@ -302,6 +302,11 @@
           "type": "boolean",
           "default": true
         },
+        "orderProfile": {
+          "type": "string",
+          "enum": ["original", "short-order-v1"],
+          "default": "original"
+        },
         "promptVariant": {
           "type": "string",
           "enum": [
